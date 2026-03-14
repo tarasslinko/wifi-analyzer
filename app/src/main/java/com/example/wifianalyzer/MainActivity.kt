@@ -30,11 +30,18 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 import androidx.core.content.ContextCompat
 import com.example.wifianalyzer.ui.theme.WifiAnalyzerTheme
 
@@ -48,6 +55,7 @@ data class WifiNetwork(
 class MainActivity : ComponentActivity() {
 
     private val networks = mutableStateListOf<WifiNetwork>()
+    private val lastRefreshTime = mutableStateOf<String?>(null)
     private lateinit var wifiManager: WifiManager
 
     private val wifiReceiver = object : BroadcastReceiver() {
@@ -71,7 +79,11 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             WifiAnalyzerTheme {
-                WifiListScreen(networks = networks)
+                WifiListScreen(
+                    networks = networks,
+                    lastRefreshTime = lastRefreshTime.value,
+                    onRefresh = { startWifiScan() },
+                )
             }
         }
 
@@ -120,6 +132,7 @@ class MainActivity : ComponentActivity() {
         ) return
 
         val results: List<ScanResult> = wifiManager.scanResults
+        lastRefreshTime.value = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"))
         networks.clear()
         networks.addAll(
             results
@@ -132,11 +145,32 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun WifiListScreen(networks: List<WifiNetwork>) {
+fun WifiListScreen(
+    networks: List<WifiNetwork>,
+    lastRefreshTime: String?,
+    onRefresh: () -> Unit,
+) {
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text("WiFi Analyzer") },
+                actions = {
+                    if (lastRefreshTime != null) {
+                        Text(
+                            text = lastRefreshTime,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.align(Alignment.CenterVertically),
+                        )
+                    }
+                    IconButton(onClick = onRefresh) {
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = "Refresh",
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
