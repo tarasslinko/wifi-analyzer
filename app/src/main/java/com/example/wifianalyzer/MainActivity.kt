@@ -147,12 +147,12 @@ class MainActivity : ComponentActivity() {
 
     private fun updateScanResults(newResultsAvailable: Boolean) {
         handler.removeCallbacks(scanTimeout)
+        isScanning.value = false
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
             != PackageManager.PERMISSION_GRANTED
         ) return
 
         val results: List<ScanResult> = wifiManager.scanResults
-        isScanning.value = false
         if (newResultsAvailable) {
             lastRefreshTime.value = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"))
         }
