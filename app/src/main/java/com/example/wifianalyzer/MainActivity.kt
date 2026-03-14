@@ -187,31 +187,28 @@ fun WifiListScreen(
                             modifier = Modifier.align(Alignment.CenterVertically),
                         )
                     }
+                    val iconTint = if (isScanning) {
+                        MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.4f)
+                    } else {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    }
+                    val infiniteTransition = rememberInfiniteTransition(label = "spin")
+                    val angle by infiniteTransition.animateFloat(
+                        initialValue = 0f,
+                        targetValue = 360f,
+                        animationSpec = infiniteRepeatable(
+                            animation = tween(1000, easing = LinearEasing),
+                            repeatMode = RepeatMode.Restart,
+                        ),
+                        label = "rotation",
+                    )
                     IconButton(onClick = onRefresh, enabled = !isScanning) {
-                        if (isScanning) {
-                            val infiniteTransition = rememberInfiniteTransition(label = "spin")
-                            val angle by infiniteTransition.animateFloat(
-                                initialValue = 0f,
-                                targetValue = 360f,
-                                animationSpec = infiniteRepeatable(
-                                    animation = tween(1000, easing = LinearEasing),
-                                    repeatMode = RepeatMode.Restart,
-                                ),
-                                label = "rotation",
-                            )
-                            Icon(
-                                imageVector = Icons.Default.Refresh,
-                                contentDescription = "Scanning",
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.rotate(angle),
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Default.Refresh,
-                                contentDescription = "Refresh",
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = if (isScanning) "Scanning" else "Refresh",
+                            tint = iconTint,
+                            modifier = if (isScanning) Modifier.rotate(angle) else Modifier,
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
