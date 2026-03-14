@@ -30,15 +30,23 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.unit.dp
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -56,6 +64,7 @@ class MainActivity : ComponentActivity() {
 
     private val networks = mutableStateListOf<WifiNetwork>()
     private val lastRefreshTime = mutableStateOf<String?>(null)
+    private val isScanning = mutableStateOf(false)
     private lateinit var wifiManager: WifiManager
 
     private val wifiReceiver = object : BroadcastReceiver() {
@@ -82,6 +91,7 @@ class MainActivity : ComponentActivity() {
                 WifiListScreen(
                     networks = networks,
                     lastRefreshTime = lastRefreshTime.value,
+                    isScanning = isScanning.value,
                     onRefresh = { startWifiScan() },
                 )
             }
@@ -118,11 +128,12 @@ class MainActivity : ComponentActivity() {
 
     @Suppress("DEPRECATION")
     private fun startWifiScan() {
+        if (isScanning.value) return
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
             == PackageManager.PERMISSION_GRANTED
         ) {
+            isScanning.value = true
             wifiManager.startScan()
-            updateScanResults()
         }
     }
 
@@ -132,6 +143,7 @@ class MainActivity : ComponentActivity() {
         ) return
 
         val results: List<ScanResult> = wifiManager.scanResults
+        isScanning.value = false
         lastRefreshTime.value = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"))
         networks.clear()
         networks.addAll(
@@ -148,6 +160,7 @@ class MainActivity : ComponentActivity() {
 fun WifiListScreen(
     networks: List<WifiNetwork>,
     lastRefreshTime: String?,
+    isScanning: Boolean,
     onRefresh: () -> Unit,
 ) {
     Scaffold(
@@ -163,12 +176,31 @@ fun WifiListScreen(
                             modifier = Modifier.align(Alignment.CenterVertically),
                         )
                     }
-                    IconButton(onClick = onRefresh) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = "Refresh",
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
+                    IconButton(onClick = onRefresh, enabled = !isScanning) {
+                        if (isScanning) {
+                            val infiniteTransition = rememberInfiniteTransition(label = "spin")
+                            val angle by infiniteTransition.animateFloat(
+                                initialValue = 0f,
+                                targetValue = 360f,
+                                animationSpec = infiniteRepeatable(
+                                    animation = tween(1000, easing = LinearEasing),
+                                    repeatMode = RepeatMode.Restart,
+                                ),
+                                label = "rotation",
+                            )
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = "Scanning",
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.rotate(angle),
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = "Refresh",
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            )
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
