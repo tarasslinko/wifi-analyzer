@@ -68,12 +68,13 @@ class MainActivity : ComponentActivity() {
     private val lastRefreshTime = mutableStateOf<String?>(null)
     private val isScanning = mutableStateOf(false)
     private val handler = Handler(Looper.getMainLooper())
-    private val scanTimeout = Runnable { updateScanResults() }
+    private val scanTimeout = Runnable { updateScanResults(false) }
     private lateinit var wifiManager: WifiManager
 
     private val wifiReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            updateScanResults()
+            val success = intent.getBooleanExtra(WifiManager.EXTRA_RESULTS_UPDATED, false)
+            updateScanResults(success)
         }
     }
 
@@ -144,7 +145,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun updateScanResults() {
+    private fun updateScanResults(newResultsAvailable: Boolean) {
         handler.removeCallbacks(scanTimeout)
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
             != PackageManager.PERMISSION_GRANTED
@@ -152,7 +153,9 @@ class MainActivity : ComponentActivity() {
 
         val results: List<ScanResult> = wifiManager.scanResults
         isScanning.value = false
-        lastRefreshTime.value = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"))
+        if (newResultsAvailable) {
+            lastRefreshTime.value = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"))
+        }
         networks.clear()
         networks.addAll(
             results
