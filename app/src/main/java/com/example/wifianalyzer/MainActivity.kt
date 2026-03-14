@@ -9,6 +9,8 @@ import android.content.pm.PackageManager
 import android.net.wifi.ScanResult
 import android.net.wifi.WifiManager
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -65,6 +67,8 @@ class MainActivity : ComponentActivity() {
     private val networks = mutableStateListOf<WifiNetwork>()
     private val lastRefreshTime = mutableStateOf<String?>(null)
     private val isScanning = mutableStateOf(false)
+    private val handler = Handler(Looper.getMainLooper())
+    private val scanTimeout = Runnable { updateScanResults() }
     private lateinit var wifiManager: WifiManager
 
     private val wifiReceiver = object : BroadcastReceiver() {
@@ -116,7 +120,7 @@ class MainActivity : ComponentActivity() {
         registerReceiver(
             wifiReceiver,
             IntentFilter(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION),
-            RECEIVER_NOT_EXPORTED,
+            RECEIVER_EXPORTED,
         )
         startWifiScan()
     }
@@ -124,6 +128,7 @@ class MainActivity : ComponentActivity() {
     override fun onPause() {
         super.onPause()
         unregisterReceiver(wifiReceiver)
+        handler.removeCallbacks(scanTimeout)
     }
 
     @Suppress("DEPRECATION")
@@ -134,10 +139,13 @@ class MainActivity : ComponentActivity() {
         ) {
             isScanning.value = true
             wifiManager.startScan()
+            handler.removeCallbacks(scanTimeout)
+            handler.postDelayed(scanTimeout, 4000)
         }
     }
 
     private fun updateScanResults() {
+        handler.removeCallbacks(scanTimeout)
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
             != PackageManager.PERMISSION_GRANTED
         ) return
